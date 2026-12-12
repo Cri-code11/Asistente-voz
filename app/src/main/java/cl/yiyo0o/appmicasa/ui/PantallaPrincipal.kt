@@ -49,6 +49,7 @@ fun PantallaPrincipal(
     alCambiarTemperatura: (Int) -> Unit,
     alCambiarModo: () -> Unit,
     alAlternarLuz: (String) -> Unit,
+    alCambiarEscucha: (Boolean) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -69,6 +70,8 @@ fun PantallaPrincipal(
         )
         Spacer(Modifier.height(16.dp))
 
+        TarjetaEscucha(escucha = ui.escucha, alCambiar = alCambiarEscucha)
+        Spacer(Modifier.height(12.dp))
         PanelCasa(
             casa = casa,
             alAlternarAire = alAlternarAire,
@@ -187,6 +190,7 @@ private fun Burbuja(mensaje: Mensaje) {
 private fun textoEstado(estado: EstadoAsistente) = when (estado) {
     EstadoAsistente.EN_ESPERA -> "En espera"
     EstadoAsistente.ESCUCHANDO -> "Escuchando…"
+    EstadoAsistente.PENSANDO -> "Pensando…"
     EstadoAsistente.HABLANDO -> "Hablando…"
 }
 
@@ -208,6 +212,7 @@ private fun VistaPrevia() {
             alCambiarTemperatura = {},
             alCambiarModo = {},
             alAlternarLuz = {},
+            alCambiarEscucha = {},
         )
     }
 }
