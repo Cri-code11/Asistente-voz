@@ -40,9 +40,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             AppMiCasaTheme {
                 val ui by viewModel.ui.collectAsStateWithLifecycle()
+                val casa by viewModel.estadoCasa.collectAsStateWithLifecycle()
                 PantallaPrincipal(
                     ui = ui,
+                    casa = casa,
                     tienePermiso = tienePermiso,
+                    alAlternarAire = viewModel::alternarAire,
+                    alCambiarTemperatura = viewModel::cambiarTemperatura,
+                    alCambiarModo = viewModel::siguienteModo,
+                    alAlternarLuz = viewModel::alternarLuz,
                     alTocarMicrofono = {
                         if (tienePermiso) {
                             viewModel.alternarEscucha()

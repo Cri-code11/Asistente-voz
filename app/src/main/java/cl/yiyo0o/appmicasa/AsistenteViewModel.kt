@@ -2,12 +2,20 @@ package cl.yiyo0o.appmicasa
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import cl.yiyo0o.appmicasa.comandos.Ejecutor
+import cl.yiyo0o.appmicasa.comandos.Interprete
+import cl.yiyo0o.appmicasa.dispositivos.CasaSimulada
+import cl.yiyo0o.appmicasa.dispositivos.ControlCasa
+import cl.yiyo0o.appmicasa.dispositivos.EstadoCasa
+import cl.yiyo0o.appmicasa.dispositivos.ModoAire
 import cl.yiyo0o.appmicasa.voz.Hablante
 import cl.yiyo0o.appmicasa.voz.ReconocedorVoz
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 enum class EstadoAsistente { EN_ESPERA, ESCUCHANDO, HABLANDO }
 
@@ -21,8 +29,8 @@ data class UiAsistente(
 )
 
 /**
- * Etapa 1: escucha una frase, la muestra y la repite en voz alta.
- * En la etapa 2 la respuesta vendrá del intérprete de comandos.
+ * Escucha una frase, la pasa al intérprete de comandos y responde en voz alta.
+ * Etapa 2: el aire y las luces son simulados; las preguntas llegarán en la etapa 3.
  */
 class AsistenteViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -37,6 +45,11 @@ class AsistenteViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _ui = MutableStateFlow(UiAsistente())
     val ui: StateFlow<UiAsistente> = _ui.asStateFlow()
+
+    private val casa: ControlCasa = CasaSimulada()
+    val estadoCasa: StateFlow<EstadoCasa> = casa.estado
+    private val interprete = Interprete { casa.estado.value.luces.map { it.pieza } }
+    private val ejecutor = Ejecutor(casa)
 
     fun alternarEscucha() {
         when (_ui.value.estado) {
@@ -85,14 +98,47 @@ class AsistenteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun responder(textoUsuario: String) {
-        val respuesta = "Escuché: $textoUsuario"
-        _ui.update {
-            it.copy(
-                estado = EstadoAsistente.HABLANDO,
-                mensajes = it.mensajes + Mensaje(true, textoUsuario) + Mensaje(false, respuesta),
-            )
+        _ui.update { it.copy(mensajes = it.mensajes + Mensaje(true, textoUsuario)) }
+        viewModelScope.launch {
+            val comandos = interprete.interpretar(textoUsuario)
+            val respuesta = if (comandos.isEmpty()) {
+                "Todavía no sé hacer eso. Por ahora entiendo órdenes para el aire y las luces."
+            } else {
+                ejecutor.ejecutar(comandos)
+            }
+            _ui.update {
+                it.copy(
+                    estado = EstadoAsistente.HABLANDO,
+                    mensajes = it.mensajes + Mensaje(false, respuesta),
+                )
+            }
+            hablante.decir(respuesta)
         }
-        hablante.decir(respuesta)
+    }
+
+    // ---------- Control manual desde el panel ----------
+
+    fun alternarAire() {
+        viewModelScope.launch { casa.encenderAire(!casa.estado.value.aire.encendido) }
+    }
+
+    fun cambiarTemperatura(delta: Int) {
+        viewModelScope.launch { casa.fijarTemperatura(casa.estado.value.aire.temperatura + delta) }
+    }
+
+    fun siguienteModo() {
+        viewModelScope.launch {
+            val modos = ModoAire.entries
+            val actual = casa.estado.value.aire.modo
+            casa.fijarModo(modos[(modos.indexOf(actual) + 1) % modos.size])
+        }
+    }
+
+    fun alternarLuz(id: String) {
+        viewModelScope.launch {
+            val luz = casa.estado.value.luces.firstOrNull { it.id == id } ?: return@launch
+            casa.encenderLuces(listOf(id), !luz.encendida)
+        }
     }
 
     override fun onCleared() {

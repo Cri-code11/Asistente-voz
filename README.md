@@ -6,12 +6,12 @@ Está pensada para un celular fijo en la casa, siempre enchufado, usado como pan
 
 ## Estado
 
-**Etapa 1: voz con la app abierta.** Tocas el micrófono, la app reconoce lo que dices en español de Chile, lo muestra en pantalla y lo repite en voz alta.
+**Etapa 2: comandos con equipos simulados.** Tocas el micrófono y dices, por ejemplo, "prende el aire en frío a 22", "baja dos grados" o "apaga la luz del living". La app entiende la orden sin internet, cambia el aire y las luces simulados en el panel y responde en voz alta. Las tarjetas del panel también se pueden tocar.
 
 | Etapa | Qué agrega | Estado |
 | --- | --- | --- |
-| 1 | Esqueleto, reconocimiento de voz `es-CL` y respuesta hablada | En curso |
-| 2 | Intérprete de comandos con aire y luces simulados | Pendiente |
+| 1 | Esqueleto, reconocimiento de voz `es-CL` y respuesta hablada | Lista |
+| 2 | Intérprete de comandos con aire y luces simulados | En curso |
 | 3 | Preguntas a la IA (API de Claude) | Pendiente |
 | 4 | Servicio en primer plano y palabra de activación | Pendiente |
 | 5 | Aire Hisense (ConnectLife) y ampolletas reales | Pendiente |
@@ -32,12 +32,19 @@ Requisitos: Android 10 o superior, y la app de Google instalada (es la que prove
 app/src/main/java/cl/yiyo0o/appmicasa/
 ├── MainActivity.kt          Permisos y arranque de la pantalla
 ├── AsistenteViewModel.kt    Estado de la conversación
+├── comandos/
+│   ├── Interprete.kt        Frase en español a comandos (reglas, sin internet)
+│   └── Ejecutor.kt          Aplica los comandos y arma la respuesta hablada
+├── dispositivos/
+│   ├── ControlCasa.kt       Interfaz común para aire y luces
+│   └── CasaSimulada.kt      Equipos de prueba mientras llega la etapa 5
 ├── voz/
 │   ├── ReconocedorVoz.kt    Reconocimiento de voz (SpeechRecognizer)
 │   └── Hablante.kt          Respuesta en voz (TextToSpeech)
 └── ui/
     ├── PantallaPrincipal.kt Pantalla con conversación y botón de micrófono
+    ├── PanelCasa.kt         Tarjetas del aire y las luces
     └── theme/Theme.kt       Tema oscuro para modo panel
 ```
 
-Cada push compila el APK en GitHub Actions; se puede descargar desde la pestaña Actions.
+Las pruebas del intérprete están en `app/src/test` y se corren con `./gradlew testDebugUnitTest`. Cada push corre las pruebas y compila el APK en GitHub Actions; se puede descargar desde la pestaña Actions.
