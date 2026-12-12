@@ -8,11 +8,8 @@ import kotlinx.coroutines.flow.update
 /** Casa de prueba: los cambios solo se ven en pantalla. */
 class CasaSimulada(
     inicial: EstadoCasa = EstadoCasa(
-        luces = listOf(
-            Luz(id = "living", pieza = "living"),
-            Luz(id = "pieza", pieza = "pieza"),
-            Luz(id = "cocina", pieza = "cocina"),
-        ),
+        // Por ahora hay una sola ampolleta, en la pieza.
+        luces = listOf(Luz(id = "pieza", pieza = "pieza")),
     ),
 ) : ControlCasa {
 

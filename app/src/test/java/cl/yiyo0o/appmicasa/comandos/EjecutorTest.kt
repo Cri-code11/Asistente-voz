@@ -50,6 +50,14 @@ class EjecutorTest {
     }
 
     @Test
+    fun unaSolaLuzNoPreguntaCual() = runBlocking {
+        val casaUnaLuz = CasaSimulada()
+        val r = Ejecutor(casaUnaLuz).ejecutar(listOf(Comando.EncenderLuces(true, emptyList(), false)))
+        assertTrue(casaUnaLuz.estado.value.luces.single().encendida)
+        assertEquals("Prendí la luz.", r)
+    }
+
+    @Test
     fun apagaTodas() = runBlocking {
         ejecutor.ejecutar(listOf(Comando.EncenderLuces(true, emptyList(), true)))
         val r = ejecutor.ejecutar(listOf(Comando.EncenderLuces(false, emptyList(), true)))
