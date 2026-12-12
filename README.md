@@ -6,13 +6,13 @@ Está pensada para un celular fijo en la casa, siempre enchufado, usado como pan
 
 ## Estado
 
-**Etapa 2: comandos con equipos simulados.** Tocas el micrófono y dices, por ejemplo, "prende el aire en frío a 22", "baja dos grados" o "apaga la luz del living". La app entiende la orden sin internet, cambia el aire y las luces simulados en el panel y responde en voz alta. Las tarjetas del panel también se pueden tocar.
+**Etapa 3: consultas de datos.** Además de las órdenes para el aire y la luz ("prende el aire en frío a 22", "apaga la luz"), la app responde la hora, la fecha, el clima de ahora y de mañana, el dólar y la UF. El clima usa [Open-Meteo](https://open-meteo.com) y los indicadores [mindicador.cl](https://mindicador.cl), ambos sin clave.
 
 | Etapa | Qué agrega | Estado |
 | --- | --- | --- |
 | 1 | Esqueleto, reconocimiento de voz `es-CL` y respuesta hablada | Lista |
-| 2 | Intérprete de comandos con aire y luces simulados | En curso |
-| 3 | Preguntas a la IA (API de Claude) | Pendiente |
+| 2 | Intérprete de comandos con aire y luces simulados | Lista |
+| 3 | Consultas: hora, fecha, clima (Open-Meteo), dólar y UF (mindicador.cl) | En curso |
 | 4 | Servicio en primer plano y palabra de activación | Pendiente |
 | 5 | Aire Hisense (ConnectLife) y ampolletas reales | Pendiente |
 | 6 | Pulido: modo panel, historial, ajustes | Pendiente |
@@ -35,6 +35,10 @@ app/src/main/java/cl/yiyo0o/appmicasa/
 ├── comandos/
 │   ├── Interprete.kt        Frase en español a comandos (reglas, sin internet)
 │   └── Ejecutor.kt          Aplica los comandos y arma la respuesta hablada
+├── consultas/
+│   ├── InterpreteConsultas.kt  Reconoce preguntas de hora, fecha, clima, dólar y UF
+│   ├── DatosInternet.kt     Pide los datos a Open-Meteo y mindicador.cl
+│   └── Respuestas.kt        Arma las frases habladas
 ├── dispositivos/
 │   ├── ControlCasa.kt       Interfaz común para aire y luces
 │   └── CasaSimulada.kt      Equipos de prueba mientras llega la etapa 5
@@ -47,4 +51,4 @@ app/src/main/java/cl/yiyo0o/appmicasa/
     └── theme/Theme.kt       Tema oscuro para modo panel
 ```
 
-Las pruebas del intérprete están en `app/src/test` y se corren con `./gradlew testDebugUnitTest`. Cada push corre las pruebas y compila el APK en GitHub Actions; se puede descargar desde la pestaña Actions.
+Las pruebas de los intérpretes y las respuestas están en `app/src/test` y se corren con `./gradlew testDebugUnitTest`. Cada push corre las pruebas y compila el APK en GitHub Actions; se puede descargar desde la pestaña Actions.

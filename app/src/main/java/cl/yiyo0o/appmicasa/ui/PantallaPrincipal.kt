@@ -144,7 +144,7 @@ private fun Conversacion(mensajes: List<Mensaje>, modifier: Modifier = Modifier)
     if (mensajes.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
             Text(
-                text = "Toca el micrófono y di algo como\n\"prende el aire en frío a 22\"\no \"apaga la luz\".",
+                text = "Toca el micrófono y di algo como\n\"prende el aire en frío a 22\"\n\"apaga la luz\" o \"¿cómo está el clima?\".",
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
