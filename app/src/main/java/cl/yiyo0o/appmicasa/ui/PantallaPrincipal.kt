@@ -35,13 +35,20 @@ import cl.yiyo0o.appmicasa.EstadoAsistente
 import cl.yiyo0o.appmicasa.R
 import cl.yiyo0o.appmicasa.Mensaje
 import cl.yiyo0o.appmicasa.UiAsistente
+import cl.yiyo0o.appmicasa.dispositivos.EstadoCasa
+import cl.yiyo0o.appmicasa.dispositivos.Luz
 import cl.yiyo0o.appmicasa.ui.theme.AppMiCasaTheme
 
 @Composable
 fun PantallaPrincipal(
     ui: UiAsistente,
+    casa: EstadoCasa,
     tienePermiso: Boolean,
     alTocarMicrofono: () -> Unit,
+    alAlternarAire: () -> Unit,
+    alCambiarTemperatura: (Int) -> Unit,
+    alCambiarModo: () -> Unit,
+    alAlternarLuz: (String) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -59,6 +66,15 @@ fun PantallaPrincipal(
             text = textoEstado(ui.estado),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(16.dp))
+
+        PanelCasa(
+            casa = casa,
+            alAlternarAire = alAlternarAire,
+            alCambiarTemperatura = alCambiarTemperatura,
+            alCambiarModo = alCambiarModo,
+            alAlternarLuz = alAlternarLuz,
         )
         Spacer(Modifier.height(16.dp))
 
@@ -128,7 +144,7 @@ private fun Conversacion(mensajes: List<Mensaje>, modifier: Modifier = Modifier)
     if (mensajes.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
             Text(
-                text = "Toca el micrófono y di algo.\nPor ahora repito lo que escucho.",
+                text = "Toca el micrófono y di algo como\n\"prende el aire en frío a 22\"\no \"apaga la luz del living\".",
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -182,11 +198,16 @@ private fun VistaPrevia() {
             ui = UiAsistente(
                 mensajes = listOf(
                     Mensaje(true, "prende el aire"),
-                    Mensaje(false, "Escuché: prende el aire"),
+                    Mensaje(false, "Listo, prendí el aire."),
                 ),
             ),
+            casa = EstadoCasa(luces = listOf(Luz("living", "living", encendida = true), Luz("pieza", "pieza"))),
             tienePermiso = true,
             alTocarMicrofono = {},
+            alAlternarAire = {},
+            alCambiarTemperatura = {},
+            alCambiarModo = {},
+            alAlternarLuz = {},
         )
     }
 }
