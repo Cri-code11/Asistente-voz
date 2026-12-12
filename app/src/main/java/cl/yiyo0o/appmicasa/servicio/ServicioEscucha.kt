@@ -8,6 +8,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -41,6 +43,7 @@ class ServicioEscucha : Service() {
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val asistente by lazy { (application as AppMiCasa).asistente }
     private var detector: DetectorPalabra? = null
+    private val tono by lazy { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -84,8 +87,11 @@ class ServicioEscucha : Service() {
                 return@launch
             }
             lateinit var nuevo: DetectorPalabra
+            asistente.usarModeloVosk(modelo)
             nuevo = DetectorPalabra(modelo) {
-                // El detector ya soltó el micrófono; ahora escucha la orden completa.
+                // El detector ya soltó el micrófono: un tono corto avisa que escuchó
+                // y luego se escucha la orden completa.
+                tono.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
                 asistente.escucharOrden()
                 alcance.launch {
                     // Si el reconocedor no pudo partir, el estado no cambia: volver a escuchar.
@@ -110,6 +116,7 @@ class ServicioEscucha : Service() {
     private fun detenerTodo() {
         detector?.detener()
         detector = null
+        asistente.usarModeloVosk(null)
         asistente.actualizarEscucha(EstadoEscucha.Desactivada)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -118,6 +125,8 @@ class ServicioEscucha : Service() {
     override fun onDestroy() {
         detector?.detener()
         detector = null
+        asistente.usarModeloVosk(null)
+        tono.release()
         if (asistente.ui.value.escucha !is EstadoEscucha.Error) {
             asistente.actualizarEscucha(EstadoEscucha.Desactivada)
         }

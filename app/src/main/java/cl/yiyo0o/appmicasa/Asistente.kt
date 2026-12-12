@@ -1,6 +1,8 @@
 package cl.yiyo0o.appmicasa
 
+import android.app.KeyguardManager
 import android.content.Context
+import android.os.PowerManager
 import cl.yiyo0o.appmicasa.comandos.Ejecutor
 import cl.yiyo0o.appmicasa.comandos.Interprete
 import cl.yiyo0o.appmicasa.consultas.Consulta
@@ -12,6 +14,7 @@ import cl.yiyo0o.appmicasa.dispositivos.ControlCasa
 import cl.yiyo0o.appmicasa.dispositivos.EstadoCasa
 import cl.yiyo0o.appmicasa.dispositivos.ModoAire
 import cl.yiyo0o.appmicasa.voz.Hablante
+import cl.yiyo0o.appmicasa.voz.ReconocedorVosk
 import cl.yiyo0o.appmicasa.voz.ReconocedorVoz
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.vosk.Model
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalTime
@@ -55,8 +59,25 @@ data class UiAsistente(
 class Asistente(context: Context) {
 
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val appContext = context.applicationContext
 
     private val reconocedor = ReconocedorVoz(context)
+
+    /** Reconocedor sin internet para cuando el teléfono está bloqueado; existe si la escucha está activa. */
+    private var reconocedorVosk: ReconocedorVosk? = null
+
+    /** El servicio de escucha entrega aquí el modelo de Vosk cuando lo tiene cargado. */
+    fun usarModeloVosk(modelo: Model?) {
+        reconocedorVosk?.detener()
+        reconocedorVosk = modelo?.let { ReconocedorVosk(it) }
+    }
+
+    /** true si la pantalla está apagada o bloqueada. */
+    private fun telefonoBloqueado(): Boolean {
+        val energia = appContext.getSystemService(PowerManager::class.java)
+        val bloqueo = appContext.getSystemService(KeyguardManager::class.java)
+        return !energia.isInteractive || bloqueo.isKeyguardLocked
+    }
     private val hablante = Hablante(context).apply {
         alTerminarDeHablar = {
             _ui.update {
@@ -81,16 +102,21 @@ class Asistente(context: Context) {
         }
     }
 
-    /** Escucha una orden completa con el reconocedor de Google. */
+    /**
+     * Escucha una orden completa: con el reconocedor de Google si el teléfono está
+     * desbloqueado, o con Vosk (sin internet) si está bloqueado.
+     */
     fun escucharOrden() {
         alcance.launch {
-            if (!reconocedor.disponible) {
+            val vosk = reconocedorVosk
+            val usarVosk = vosk != null && telefonoBloqueado()
+            if (!usarVosk && !reconocedor.disponible) {
                 _ui.update { it.copy(error = "Este equipo no tiene un reconocedor de voz disponible.") }
                 return@launch
             }
             hablante.callar()
             _ui.update { it.copy(estado = EstadoAsistente.ESCUCHANDO, textoParcial = "", error = null) }
-            reconocedor.escuchar(object : ReconocedorVoz.Oyente {
+            val oyente = object : ReconocedorVoz.Oyente {
                 override fun alEmpezar() = Unit
 
                 override fun alResultadoParcial(texto: String) {
@@ -114,12 +140,14 @@ class Asistente(context: Context) {
                         }
                     }
                 }
-            })
+            }
+            if (usarVosk && vosk != null) vosk.escuchar(oyente) else reconocedor.escuchar(oyente)
         }
     }
 
     private fun detenerEscucha() {
         reconocedor.detener()
+        reconocedorVosk?.detener()
         _ui.update { it.copy(estado = EstadoAsistente.EN_ESPERA, textoParcial = "") }
     }
 

@@ -9,12 +9,17 @@ object PalabraActivacion {
     /** Gramática para Vosk: solo la frase o "desconocido", así casi no hay falsas alarmas. */
     val GRAMATICA: String = "[\"$FRASE\", \"[unk]\"]"
 
+    /** true si el JSON de Vosk ({"text": "..."} o {"partial": "..."}) contiene la frase. */
+    fun detectada(jsonVosk: String?, frase: String = FRASE): Boolean =
+        TextoVosk.extraer(jsonVosk)?.contains(frase) == true
+}
+
+/** Saca el texto del JSON que entrega Vosk, sin depender de org.json. */
+object TextoVosk {
     private val CAMPO = Regex("\"(?:text|partial)\"\\s*:\\s*\"([^\"]*)\"")
 
-    /** true si el JSON de Vosk ({"text": "..."} o {"partial": "..."}) contiene la frase. */
-    fun detectada(jsonVosk: String?, frase: String = FRASE): Boolean {
-        if (jsonVosk.isNullOrBlank()) return false
-        val texto = CAMPO.find(jsonVosk)?.groupValues?.get(1) ?: return false
-        return texto.contains(frase)
+    fun extraer(jsonVosk: String?): String? {
+        if (jsonVosk.isNullOrBlank()) return null
+        return CAMPO.find(jsonVosk)?.groupValues?.get(1)?.trim()
     }
 }

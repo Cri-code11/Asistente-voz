@@ -25,4 +25,11 @@ class PalabraActivacionTest {
     fun gramaticaEsJsonValido() {
         assertEquals("[\"oye casa\", \"[unk]\"]", PalabraActivacion.GRAMATICA)
     }
+
+    @Test
+    fun extraeTextoDeVosk() {
+        assertEquals("prende la luz", TextoVosk.extraer("{\n  \"text\" : \"prende la luz\"\n}"))
+        assertEquals("", TextoVosk.extraer("{\"text\" : \"\"}"))
+        assertEquals(null, TextoVosk.extraer("{}"))
+    }
 }
