@@ -5,8 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Lo que la app puede hacer con los equipos de la casa.
  *
- * Hoy existe solo la versión simulada; en la etapa 5 habrá una para el aire
- * Hisense (ConnectLife) y otra para las ampolletas.
+ * [CasaReal] maneja los equipos de verdad y [CasaSimulada] sirve para pruebas.
  */
 interface ControlCasa {
     val estado: StateFlow<EstadoCasa>

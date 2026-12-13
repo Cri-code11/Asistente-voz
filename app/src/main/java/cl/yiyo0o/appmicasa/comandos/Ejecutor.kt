@@ -1,6 +1,7 @@
 package cl.yiyo0o.appmicasa.comandos
 
 import cl.yiyo0o.appmicasa.dispositivos.ControlCasa
+import cl.yiyo0o.appmicasa.dispositivos.ErrorEquipo
 import cl.yiyo0o.appmicasa.dispositivos.EstadoAire
 
 /** Aplica comandos a la casa y arma la respuesta que se dice en voz alta. */
@@ -8,7 +9,13 @@ class Ejecutor(private val casa: ControlCasa) {
 
     suspend fun ejecutar(comandos: List<Comando>): String {
         val respuestas = mutableListOf<String>()
-        for (comando in comandos) respuestas += ejecutar(comando)
+        for (comando in comandos) {
+            respuestas += try {
+                ejecutar(comando)
+            } catch (e: ErrorEquipo) {
+                e.mensaje
+            }
+        }
         return respuestas.joinToString(" ")
     }
 

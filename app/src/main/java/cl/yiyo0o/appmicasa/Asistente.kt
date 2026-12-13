@@ -9,8 +9,9 @@ import cl.yiyo0o.appmicasa.consultas.Consulta
 import cl.yiyo0o.appmicasa.consultas.DatosInternet
 import cl.yiyo0o.appmicasa.consultas.InterpreteConsultas
 import cl.yiyo0o.appmicasa.consultas.Respuestas
-import cl.yiyo0o.appmicasa.dispositivos.CasaSimulada
-import cl.yiyo0o.appmicasa.dispositivos.ControlCasa
+import cl.yiyo0o.appmicasa.dispositivos.CasaReal
+import cl.yiyo0o.appmicasa.dispositivos.Credenciales
+import cl.yiyo0o.appmicasa.dispositivos.ErrorEquipo
 import cl.yiyo0o.appmicasa.dispositivos.EstadoCasa
 import cl.yiyo0o.appmicasa.dispositivos.ModoAire
 import cl.yiyo0o.appmicasa.voz.Hablante
@@ -54,7 +55,8 @@ data class UiAsistente(
  *
  * Escucha una frase y responde en voz alta: primero intenta una orden para el aire
  * o la luz; si no lo es, una consulta de datos (hora, fecha, clima, dólar, UF).
- * El aire y la luz todavía son simulados.
+ * El aire va por ConnectLife y la luz por la red local; si falta su configuración
+ * en local.properties, ese equipo queda simulado.
  */
 class Asistente(context: Context) {
 
@@ -89,11 +91,27 @@ class Asistente(context: Context) {
     private val _ui = MutableStateFlow(UiAsistente())
     val ui: StateFlow<UiAsistente> = _ui.asStateFlow()
 
-    private val casa: ControlCasa = CasaSimulada()
+    private val casa = CasaReal(
+        Credenciales(
+            correoConnectLife = BuildConfig.CONNECTLIFE_CORREO,
+            claveConnectLife = BuildConfig.CONNECTLIFE_CLAVE,
+            ipLuz = BuildConfig.XIAOMI_IP,
+            tokenLuz = BuildConfig.XIAOMI_TOKEN,
+        )
+    )
     val estadoCasa: StateFlow<EstadoCasa> = casa.estado
     private val interprete = Interprete { casa.estado.value.luces.map { it.pieza } }
     private val ejecutor = Ejecutor(casa)
     private val datos = DatosInternet()
+
+    init {
+        sincronizarCasa()
+    }
+
+    /** Lee el estado real del aire y la luz para mostrarlo en el panel. */
+    fun sincronizarCasa() {
+        conEquipo { casa.sincronizar() }
+    }
 
     fun alternarEscucha() {
         when (_ui.value.estado) {
@@ -196,15 +214,15 @@ class Asistente(context: Context) {
     // ---------- Control manual desde el panel ----------
 
     fun alternarAire() {
-        alcance.launch { casa.encenderAire(!casa.estado.value.aire.encendido) }
+        conEquipo { casa.encenderAire(!casa.estado.value.aire.encendido) }
     }
 
     fun cambiarTemperatura(delta: Int) {
-        alcance.launch { casa.fijarTemperatura(casa.estado.value.aire.temperatura + delta) }
+        conEquipo { casa.fijarTemperatura(casa.estado.value.aire.temperatura + delta) }
     }
 
     fun siguienteModo() {
-        alcance.launch {
+        conEquipo {
             val modos = ModoAire.entries
             val actual = casa.estado.value.aire.modo
             casa.fijarModo(modos[(modos.indexOf(actual) + 1) % modos.size])
@@ -212,9 +230,21 @@ class Asistente(context: Context) {
     }
 
     fun alternarLuz(id: String) {
-        alcance.launch {
-            val luz = casa.estado.value.luces.firstOrNull { it.id == id } ?: return@launch
+        conEquipo {
+            val luz = casa.estado.value.luces.firstOrNull { it.id == id } ?: return@conEquipo
             casa.encenderLuces(listOf(id), !luz.encendida)
+        }
+    }
+
+    /** Ejecuta una acción del panel y muestra en pantalla si el equipo falla. */
+    private fun conEquipo(accion: suspend () -> Unit) {
+        alcance.launch {
+            try {
+                accion()
+                _ui.update { it.copy(error = null) }
+            } catch (e: ErrorEquipo) {
+                _ui.update { it.copy(error = e.mensaje) }
+            }
         }
     }
 

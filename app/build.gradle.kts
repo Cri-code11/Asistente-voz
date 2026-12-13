@@ -1,6 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Datos privados de los equipos: se leen de local.properties, que no se sube a GitHub.
+val propiedadesLocales = Properties().apply {
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) archivo.reader(Charsets.UTF_8).use { load(it) }
+}
+
+fun propiedadLocal(nombre: String): String {
+    val valor = propiedadesLocales.getProperty(nombre, "").trim()
+    return "\"" + valor.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
 
 android {
@@ -17,6 +30,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "CONNECTLIFE_CORREO", propiedadLocal("connectlife.correo"))
+        buildConfigField("String", "CONNECTLIFE_CLAVE", propiedadLocal("connectlife.clave"))
+        buildConfigField("String", "XIAOMI_IP", propiedadLocal("xiaomi.ip"))
+        buildConfigField("String", "XIAOMI_TOKEN", propiedadLocal("xiaomi.token"))
     }
 
     buildTypes {
@@ -32,6 +50,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
