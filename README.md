@@ -6,14 +6,14 @@ Está pensada para un celular fijo en la casa, siempre enchufado, usado como pan
 
 ## Estado
 
-**Etapa 3: consultas de datos.** Además de las órdenes para el aire y la luz ("prende el aire en frío a 22", "apaga la luz"), la app responde la hora, la fecha, el clima de ahora y de mañana, el dólar y la UF. El clima usa [Open-Meteo](https://open-meteo.com) y los indicadores [mindicador.cl](https://mindicador.cl), ambos sin clave.
+**Etapa 4: escucha siempre activa.** Con el interruptor "Escucha siempre activa" la app queda escuchando en segundo plano, aunque la pantalla esté apagada, y se despierta al decir "oye casa". Luego entiende órdenes para el aire y la luz, y consultas de hora, fecha, clima, dólar y UF. La palabra de activación usa [Vosk](https://alphacephei.com/vosk/) sin internet; la primera vez descarga su modelo de español (39 MB).
 
 | Etapa | Qué agrega | Estado |
 | --- | --- | --- |
 | 1 | Esqueleto, reconocimiento de voz `es-CL` y respuesta hablada | Lista |
 | 2 | Intérprete de comandos con aire y luces simulados | Lista |
-| 3 | Consultas: hora, fecha, clima (Open-Meteo), dólar y UF (mindicador.cl) | En curso |
-| 4 | Servicio en primer plano y palabra de activación | Pendiente |
+| 3 | Consultas: hora, fecha, clima (Open-Meteo), dólar y UF (mindicador.cl) | Lista |
+| 4 | Escucha siempre activa con "oye casa" (Vosk, sin internet) | En curso |
 | 5 | Aire Hisense (ConnectLife) y ampolletas reales | Pendiente |
 | 6 | Pulido: modo panel, historial, ajustes | Pendiente |
 
@@ -31,7 +31,8 @@ Requisitos: Android 10 o superior, y la app de Google instalada (es la que prove
 ```
 app/src/main/java/cl/yiyo0o/appmicasa/
 ├── MainActivity.kt          Permisos y arranque de la pantalla
-├── AsistenteViewModel.kt    Estado de la conversación
+├── Asistente.kt            Lógica del asistente, compartida por la pantalla y el servicio
+├── AsistenteViewModel.kt    Puente entre la pantalla y el asistente
 ├── comandos/
 │   ├── Interprete.kt        Frase en español a comandos (reglas, sin internet)
 │   └── Ejecutor.kt          Aplica los comandos y arma la respuesta hablada
@@ -42,9 +43,13 @@ app/src/main/java/cl/yiyo0o/appmicasa/
 ├── dispositivos/
 │   ├── ControlCasa.kt       Interfaz común para aire y luces
 │   └── CasaSimulada.kt      Equipos de prueba mientras llega la etapa 5
+├── servicio/
+│   └── ServicioEscucha.kt   Servicio en primer plano que escucha "oye casa"
 ├── voz/
 │   ├── ReconocedorVoz.kt    Reconocimiento de voz (SpeechRecognizer)
-│   └── Hablante.kt          Respuesta en voz (TextToSpeech)
+│   ├── Hablante.kt          Respuesta en voz (TextToSpeech)
+│   ├── DetectorPalabra.kt   Palabra de activación con Vosk
+│   └── ModeloVosk.kt        Descarga del modelo de español de Vosk
 └── ui/
     ├── PantallaPrincipal.kt Pantalla con conversación y botón de micrófono
     ├── PanelCasa.kt         Tarjetas del aire y las luces
