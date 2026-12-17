@@ -38,6 +38,7 @@ import cl.yiyo0o.appmicasa.UiAsistente
 import cl.yiyo0o.appmicasa.dispositivos.EstadoCasa
 import cl.yiyo0o.appmicasa.dispositivos.Luz
 import cl.yiyo0o.appmicasa.ui.theme.AppMiCasaTheme
+import cl.yiyo0o.appmicasa.voz.Exigencia
 
 @Composable
 fun PantallaPrincipal(
@@ -50,6 +51,8 @@ fun PantallaPrincipal(
     alCambiarModo: () -> Unit,
     alAlternarLuz: (String) -> Unit,
     alCambiarEscucha: (Boolean) -> Unit,
+    exigencia: Exigencia = Exigencia.PREDETERMINADA,
+    alCambiarExigencia: (Exigencia) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -70,7 +73,12 @@ fun PantallaPrincipal(
         )
         Spacer(Modifier.height(16.dp))
 
-        TarjetaEscucha(escucha = ui.escucha, alCambiar = alCambiarEscucha)
+        TarjetaEscucha(
+            escucha = ui.escucha,
+            alCambiar = alCambiarEscucha,
+            exigencia = exigencia,
+            alCambiarExigencia = alCambiarExigencia,
+        )
         Spacer(Modifier.height(12.dp))
         PanelCasa(
             casa = casa,

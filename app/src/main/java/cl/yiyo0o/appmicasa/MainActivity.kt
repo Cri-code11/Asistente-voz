@@ -20,11 +20,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.yiyo0o.appmicasa.servicio.ServicioEscucha
 import cl.yiyo0o.appmicasa.ui.PantallaPrincipal
 import cl.yiyo0o.appmicasa.ui.theme.AppMiCasaTheme
+import cl.yiyo0o.appmicasa.voz.Exigencia
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: AsistenteViewModel by viewModels()
     private var tienePermiso by mutableStateOf(false)
+    private var exigencia by mutableStateOf(Exigencia.PREDETERMINADA)
     private val preferencias by lazy { getSharedPreferences("ajustes", Context.MODE_PRIVATE) }
 
     /** Qué hacer cuando el usuario conteste el permiso de micrófono. */
@@ -49,6 +51,7 @@ class MainActivity : ComponentActivity() {
         tienePermiso = ContextCompat.checkSelfPermission(
             this, Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
+        exigencia = AjustesEscucha.exigencia(this)
 
         setContent {
             AppMiCasaTheme {
@@ -64,6 +67,12 @@ class MainActivity : ComponentActivity() {
                     alAlternarLuz = viewModel::alternarLuz,
                     alTocarMicrofono = { conMicrofono { viewModel.alternarEscucha() } },
                     alCambiarEscucha = ::cambiarEscucha,
+                    exigencia = exigencia,
+                    alCambiarExigencia = { nueva ->
+                        // El detector la lee cada vez que vuelve a escuchar: no hay que reiniciar nada.
+                        exigencia = nueva
+                        AjustesEscucha.guardarExigencia(this, nueva)
+                    },
                 )
             }
         }
