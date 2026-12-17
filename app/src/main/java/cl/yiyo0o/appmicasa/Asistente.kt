@@ -59,8 +59,9 @@ data class UiAsistente(
 /**
  * El asistente vive mientras viva la app: lo usan la pantalla y el servicio de escucha.
  *
- * Escucha una frase y responde en voz alta. Si hay clave de Gemini, la IA decide qué
- * hacer (aire, luz, datos, recordar gustos). Si no hay clave, no hay internet o se acabó
+ * Escucha una frase y responde en voz alta. Las órdenes claras para el aire o la luz
+ * las resuelve el intérprete por reglas; lo demás, si hay clave de Gemini, la IA
+ * (frases libres, gustos, preguntas, recordar). Si no hay clave, no hay internet o se acabó
  * el cupo gratis, responde el intérprete por reglas: primero una orden para el aire
  * o la luz; si no lo es, una consulta de datos (hora, fecha, clima, dólar, UF).
  * El aire va por ConnectLife y la luz por la red local; si falta su configuración
@@ -124,8 +125,29 @@ class Asistente(context: Context) {
         )
     }
 
+    /** Aviso fijo si algún equipo está simulado; se muestra en vez de "sin error". */
+    private var avisoSimulado: String? = null
+
     init {
+        avisarEquiposSimulados()
         sincronizarCasa()
+    }
+
+    /**
+     * Si falta la configuración de un equipo, la app lo simula y los botones no hacen
+     * nada de verdad. Se avisa en pantalla para que se note.
+     */
+    private fun avisarEquiposSimulados() {
+        val faltan = buildList {
+            if (!casa.aireReal) add("el aire (connectlife.correo y connectlife.clave)")
+            if (!casa.luzReal) add("la luz (xiaomi.ip y xiaomi.token de 32 caracteres)")
+        }
+        if (faltan.isNotEmpty()) {
+            android.util.Log.w("Asistente", "Equipos simulados: $faltan")
+            avisoSimulado = "Modo simulado: la app no encontró en local.properties los datos de " +
+                faltan.joinToString(" ni de ") + "."
+            _ui.update { it.copy(error = avisoSimulado) }
+        }
     }
 
     /** Lee el estado real del aire y la luz para mostrarlo en el panel. */
@@ -199,7 +221,14 @@ class Asistente(context: Context) {
             it.copy(estado = EstadoAsistente.PENSANDO, mensajes = it.mensajes + Mensaje(true, textoUsuario))
         }
         alcance.launch {
-            val respuesta = responderConIA(textoUsuario) ?: responderConReglas(textoUsuario)
+            // Las órdenes claras de aire y luz van directo al intérprete por reglas: es inmediato,
+            // no gasta cupo y no depende de que la IA decida usar la herramienta.
+            val comandos = interprete.interpretar(textoUsuario)
+            val respuesta = if (comandos.isNotEmpty()) {
+                ejecutor.ejecutar(comandos)
+            } else {
+                responderConIA(textoUsuario) ?: responderConReglas(textoUsuario)
+            }
             _ui.update {
                 it.copy(
                     estado = EstadoAsistente.HABLANDO,
@@ -214,8 +243,9 @@ class Asistente(context: Context) {
     private suspend fun responderConIA(textoUsuario: String): String? {
         val ia = cerebro ?: return null
         return try {
-            ia.responder(textoUsuario).also { _ui.update { it.copy(error = null) } }
+            ia.responder(textoUsuario).also { _ui.update { it.copy(error = avisoSimulado) } }
         } catch (e: ErrorIA) {
+            android.util.Log.w("Asistente", "IA: ${e.mensaje}", e)
             _ui.update { it.copy(error = e.mensaje) }
             null
         } catch (e: org.json.JSONException) {
@@ -276,7 +306,7 @@ class Asistente(context: Context) {
         alcance.launch {
             try {
                 accion()
-                _ui.update { it.copy(error = null) }
+                _ui.update { it.copy(error = avisoSimulado) }
             } catch (e: ErrorEquipo) {
                 _ui.update { it.copy(error = e.mensaje) }
             }
