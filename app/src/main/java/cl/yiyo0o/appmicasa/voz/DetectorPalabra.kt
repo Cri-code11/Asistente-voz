@@ -1,7 +1,6 @@
 package cl.yiyo0o.appmicasa.voz
 
 import android.util.Log
-import cl.yiyo0o.appmicasa.BuildConfig
 import org.vosk.Model
 import org.vosk.Recognizer
 import org.vosk.android.RecognitionListener
@@ -37,7 +36,7 @@ class DetectorPalabra(
     private fun revisar(json: String?) {
         if (servicio == null || json.isNullOrBlank()) return
         val nivel = exigencia()
-        if (BuildConfig.DEBUG) Log.d(TAG, "Vosk oyó ($nivel): $json")
+        Log.d(TAG, "Vosk oyó ($nivel): $json")
         if (PalabraActivacion.detectada(json, nivel)) {
             Log.d(TAG, "Palabra de activación detectada")
             detener()
