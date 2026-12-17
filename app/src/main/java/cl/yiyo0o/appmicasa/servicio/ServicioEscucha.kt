@@ -15,6 +15,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import cl.yiyo0o.appmicasa.AjustesEscucha
 import cl.yiyo0o.appmicasa.AppMiCasa
 import cl.yiyo0o.appmicasa.EstadoAsistente
 import cl.yiyo0o.appmicasa.EstadoEscucha
@@ -88,7 +89,7 @@ class ServicioEscucha : Service() {
             }
             lateinit var nuevo: DetectorPalabra
             asistente.usarModeloVosk(modelo)
-            nuevo = DetectorPalabra(modelo) {
+            nuevo = DetectorPalabra(modelo, { AjustesEscucha.exigencia(this@ServicioEscucha) }) {
                 // El detector ya soltó el micrófono: un tono corto avisa que escuchó
                 // y luego se escucha la orden completa.
                 tono.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
