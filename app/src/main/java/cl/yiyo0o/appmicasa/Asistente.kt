@@ -14,6 +14,11 @@ import cl.yiyo0o.appmicasa.dispositivos.Credenciales
 import cl.yiyo0o.appmicasa.dispositivos.ErrorEquipo
 import cl.yiyo0o.appmicasa.dispositivos.EstadoCasa
 import cl.yiyo0o.appmicasa.dispositivos.ModoAire
+import cl.yiyo0o.appmicasa.ia.CerebroIA
+import cl.yiyo0o.appmicasa.ia.ClienteGemini
+import cl.yiyo0o.appmicasa.ia.ErrorIA
+import cl.yiyo0o.appmicasa.ia.Herramientas
+import cl.yiyo0o.appmicasa.ia.Memoria
 import cl.yiyo0o.appmicasa.voz.Hablante
 import cl.yiyo0o.appmicasa.voz.ReconocedorVosk
 import cl.yiyo0o.appmicasa.voz.ReconocedorVoz
@@ -26,6 +31,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.vosk.Model
+import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalTime
@@ -53,7 +59,9 @@ data class UiAsistente(
 /**
  * El asistente vive mientras viva la app: lo usan la pantalla y el servicio de escucha.
  *
- * Escucha una frase y responde en voz alta: primero intenta una orden para el aire
+ * Escucha una frase y responde en voz alta. Si hay clave de Gemini, la IA decide qué
+ * hacer (aire, luz, datos, recordar gustos). Si no hay clave, no hay internet o se acabó
+ * el cupo gratis, responde el intérprete por reglas: primero una orden para el aire
  * o la luz; si no lo es, una consulta de datos (hora, fecha, clima, dólar, UF).
  * El aire va por ConnectLife y la luz por la red local; si falta su configuración
  * en local.properties, ese equipo queda simulado.
@@ -103,6 +111,18 @@ class Asistente(context: Context) {
     private val interprete = Interprete { casa.estado.value.luces.map { it.pieza } }
     private val ejecutor = Ejecutor(casa)
     private val datos = DatosInternet()
+
+    /** Lo que la IA aprendió del usuario; vive en el teléfono. */
+    private val memoria = Memoria(File(appContext.filesDir, "memoria_ia.txt"))
+
+    /** La IA (Gemini). null si no hay gemini.clave en local.properties. */
+    private val cerebro: CerebroIA? = BuildConfig.GEMINI_CLAVE.takeIf { it.isNotBlank() }?.let { clave ->
+        CerebroIA(
+            ClienteGemini(clave, BuildConfig.GEMINI_MODELO.ifBlank { ClienteGemini.MODELO_POR_DEFECTO }),
+            Herramientas(casa, memoria, ::responderConsulta),
+            memoria,
+        )
+    }
 
     init {
         sincronizarCasa()
@@ -179,13 +199,7 @@ class Asistente(context: Context) {
             it.copy(estado = EstadoAsistente.PENSANDO, mensajes = it.mensajes + Mensaje(true, textoUsuario))
         }
         alcance.launch {
-            val comandos = interprete.interpretar(textoUsuario)
-            val respuesta = if (comandos.isNotEmpty()) {
-                ejecutor.ejecutar(comandos)
-            } else {
-                val consulta = InterpreteConsultas.interpretar(textoUsuario)
-                if (consulta != null) responderConsulta(consulta) else NO_ENTENDI
-            }
+            val respuesta = responderConIA(textoUsuario) ?: responderConReglas(textoUsuario)
             _ui.update {
                 it.copy(
                     estado = EstadoAsistente.HABLANDO,
@@ -194,6 +208,27 @@ class Asistente(context: Context) {
             }
             hablante.decir(respuesta)
         }
+    }
+
+    /** Respuesta de la IA, o null si no hay IA o falló (entonces responden las reglas). */
+    private suspend fun responderConIA(textoUsuario: String): String? {
+        val ia = cerebro ?: return null
+        return try {
+            ia.responder(textoUsuario).also { _ui.update { it.copy(error = null) } }
+        } catch (e: ErrorIA) {
+            _ui.update { it.copy(error = e.mensaje) }
+            null
+        } catch (e: org.json.JSONException) {
+            _ui.update { it.copy(error = "La IA respondió algo que no entendí.") }
+            null
+        }
+    }
+
+    private suspend fun responderConReglas(textoUsuario: String): String {
+        val comandos = interprete.interpretar(textoUsuario)
+        if (comandos.isNotEmpty()) return ejecutor.ejecutar(comandos)
+        val consulta = InterpreteConsultas.interpretar(textoUsuario)
+        return if (consulta != null) responderConsulta(consulta) else NO_ENTENDI
     }
 
     private suspend fun responderConsulta(consulta: Consulta): String = try {

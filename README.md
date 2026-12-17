@@ -6,7 +6,7 @@ Está pensada para un celular fijo en la casa, siempre enchufado, usado como pan
 
 ## Estado
 
-**Etapa 5: equipos reales.** El aire Hisense se maneja por la nube de ConnectLife y la ampolleta Mi Essential por el Wi-Fi de la casa. La app escucha "oye casa" en segundo plano (Vosk, sin internet) y entiende órdenes para el aire y la luz, y consultas de hora, fecha, clima, dólar y UF.
+**Etapa 7: IA gratuita.** El aire Hisense se maneja por la nube de ConnectLife y la ampolleta Mi Essential por el Wi-Fi de la casa. La app escucha "oye casa" en segundo plano (Vosk, sin internet). Con una clave gratis de Gemini, una IA entiende lo que dices, maneja el aire y la luz, responde preguntas y recuerda tus gustos. Sin clave o sin internet, responde el intérprete por reglas (aire, luz, hora, fecha, clima, dólar y UF).
 
 | Etapa | Qué agrega | Estado |
 | --- | --- | --- |
@@ -14,8 +14,9 @@ Está pensada para un celular fijo en la casa, siempre enchufado, usado como pan
 | 2 | Intérprete de comandos con aire y luces simulados | Lista |
 | 3 | Consultas: hora, fecha, clima (Open-Meteo), dólar y UF (mindicador.cl) | Lista |
 | 4 | Escucha siempre activa con "oye casa" (Vosk, sin internet) | Lista |
-| 5 | Aire Hisense (ConnectLife) y ampolleta Xiaomi reales | En curso |
-| 6 | Pulido: modo panel, historial, ajustes | Pendiente |
+| 5 | Aire Hisense (ConnectLife) y ampolleta Xiaomi reales | Lista |
+| 6 | Pulido: modo panel, historial, ajustes | En pausa |
+| 7 | IA gratuita (Gemini) que maneja todo y recuerda gustos | En curso |
 
 ## Cómo abrirlo
 
@@ -40,6 +41,22 @@ xiaomi.token=token_de_32_caracteres
 - Si falta alguno de estos datos, ese equipo queda simulado en la pantalla.
 - Después de cambiar `local.properties`, vuelve a compilar con Run.
 
+### Conectar la IA (gratis)
+
+1. Entra a [Google AI Studio](https://aistudio.google.com/apikey) con tu cuenta de Google y toca **Create API key**. No pide tarjeta.
+2. Agrega la clave a `local.properties`:
+
+```
+gemini.clave=tu_clave
+# Opcional: otro modelo con plan gratis, por ejemplo gemini-3.8-flash
+gemini.modelo=gemini-3.5-flash-lite
+```
+
+- Sin `gemini.clave` la app funciona como antes, solo con reglas.
+- Si la IA falla (sin internet o sin cupo gratis del día), responde el intérprete por reglas y la pantalla muestra el motivo.
+- La IA aprende con memoria: cuando dices "acuérdate que me gusta el aire a 23" lo guarda en el teléfono (`memoria_ia.txt`) y lo usa después. Para borrar algo, dile "olvida lo del aire".
+- En el plan gratis Google puede usar las preguntas para mejorar sus modelos. No le digas datos que no quieras compartir.
+
 Requisitos: Android 10 o superior, y la app de Google instalada (es la que provee el reconocimiento de voz). Para que funcione sin internet, descarga el paquete de voz en español en Ajustes > Google > Voz.
 
 ## Estructura
@@ -56,6 +73,11 @@ app/src/main/java/cl/yiyo0o/appmicasa/
 │   ├── InterpreteConsultas.kt  Reconoce preguntas de hora, fecha, clima, dólar y UF
 │   ├── DatosInternet.kt     Pide los datos a Open-Meteo y mindicador.cl
 │   └── Respuestas.kt        Arma las frases habladas
+├── ia/
+│   ├── CerebroIA.kt         La IA: conversa con Gemini y usa las herramientas
+│   ├── ClienteGemini.kt     Llamadas a la API de Gemini
+│   ├── Herramientas.kt      Aire, luz, datos y memoria que la IA puede usar
+│   └── Memoria.kt           Lo aprendido, guardado en el teléfono
 ├── dispositivos/
 │   ├── ControlCasa.kt       Interfaz común para aire y luces
 │   ├── CasaReal.kt          Aire y luz reales (o simulados si falta configuración)
