@@ -66,6 +66,13 @@ fun PantallaPrincipal(
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
+        if (ui.diagnostico.isNotBlank()) {
+            Text(
+                text = ui.diagnostico,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text(
             text = textoEstado(ui.estado),
             style = MaterialTheme.typography.titleMedium,

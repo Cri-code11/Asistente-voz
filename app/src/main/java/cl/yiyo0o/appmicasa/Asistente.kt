@@ -54,6 +54,8 @@ data class UiAsistente(
     val mensajes: List<Mensaje> = emptyList(),
     val error: String? = null,
     val escucha: EstadoEscucha = EstadoEscucha.Desactivada,
+    /** Línea de diagnóstico: versión y si cada equipo es real o simulado. */
+    val diagnostico: String = "",
 )
 
 /**
@@ -129,6 +131,14 @@ class Asistente(context: Context) {
     private var avisoSimulado: String? = null
 
     init {
+        _ui.update {
+            it.copy(
+                diagnostico = "Versión ${BuildConfig.VERSION_NAME} · aire " +
+                    (if (casa.aireReal) "real" else "SIMULADO") + " · luz " +
+                    (if (casa.luzReal) "real" else "SIMULADA") + " · IA " +
+                    (if (cerebro != null) "Gemini" else "sin clave"),
+            )
+        }
         avisarEquiposSimulados()
         sincronizarCasa()
     }
@@ -308,6 +318,7 @@ class Asistente(context: Context) {
                 accion()
                 _ui.update { it.copy(error = avisoSimulado) }
             } catch (e: ErrorEquipo) {
+                android.util.Log.w("Asistente", "Equipo: ${e.mensaje}", e)
                 _ui.update { it.copy(error = e.mensaje) }
             }
         }
