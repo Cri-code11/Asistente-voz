@@ -125,8 +125,29 @@ class Asistente(context: Context) {
         )
     }
 
+    /** Aviso fijo si algún equipo está simulado; se muestra en vez de "sin error". */
+    private var avisoSimulado: String? = null
+
     init {
+        avisarEquiposSimulados()
         sincronizarCasa()
+    }
+
+    /**
+     * Si falta la configuración de un equipo, la app lo simula y los botones no hacen
+     * nada de verdad. Se avisa en pantalla para que se note.
+     */
+    private fun avisarEquiposSimulados() {
+        val faltan = buildList {
+            if (!casa.aireReal) add("el aire (connectlife.correo y connectlife.clave)")
+            if (!casa.luzReal) add("la luz (xiaomi.ip y xiaomi.token de 32 caracteres)")
+        }
+        if (faltan.isNotEmpty()) {
+            android.util.Log.w("Asistente", "Equipos simulados: $faltan")
+            avisoSimulado = "Modo simulado: la app no encontró en local.properties los datos de " +
+                faltan.joinToString(" ni de ") + "."
+            _ui.update { it.copy(error = avisoSimulado) }
+        }
     }
 
     /** Lee el estado real del aire y la luz para mostrarlo en el panel. */
@@ -222,7 +243,7 @@ class Asistente(context: Context) {
     private suspend fun responderConIA(textoUsuario: String): String? {
         val ia = cerebro ?: return null
         return try {
-            ia.responder(textoUsuario).also { _ui.update { it.copy(error = null) } }
+            ia.responder(textoUsuario).also { _ui.update { it.copy(error = avisoSimulado) } }
         } catch (e: ErrorIA) {
             android.util.Log.w("Asistente", "IA: ${e.mensaje}", e)
             _ui.update { it.copy(error = e.mensaje) }
@@ -285,7 +306,7 @@ class Asistente(context: Context) {
         alcance.launch {
             try {
                 accion()
-                _ui.update { it.copy(error = null) }
+                _ui.update { it.copy(error = avisoSimulado) }
             } catch (e: ErrorEquipo) {
                 _ui.update { it.copy(error = e.mensaje) }
             }
