@@ -35,6 +35,9 @@ android {
         buildConfigField("String", "CONNECTLIFE_CLAVE", propiedadLocal("connectlife.clave"))
         buildConfigField("String", "XIAOMI_IP", propiedadLocal("xiaomi.ip"))
         buildConfigField("String", "XIAOMI_TOKEN", propiedadLocal("xiaomi.token"))
+        // IA: clave gratis de Google AI Studio. Sin clave, la app usa solo el intérprete por reglas.
+        buildConfigField("String", "GEMINI_CLAVE", propiedadLocal("gemini.clave"))
+        buildConfigField("String", "GEMINI_MODELO", propiedadLocal("gemini.modelo"))
     }
 
     buildTypes {
@@ -69,6 +72,8 @@ dependencies {
     implementation(libs.vosk.android) { artifact { type = "aar" } }
     implementation(libs.jna) { artifact { type = "aar" } }
     testImplementation(libs.junit)
+    // org.json real para las pruebas en la JVM (el de Android no funciona fuera del teléfono).
+    testImplementation(libs.json)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
